@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Calling-X — Identity (NID)</title>
+  <link rel="stylesheet" href="assets/style.css" />
+</head>
+<body>
+  <main class="shell">
+    <header class="brand">
+      <div class="brand__mark">SX</div>
+      <div>
+        <div class="brand__name">SeloraX</div>
+        <div class="brand__sub">Identity verification</div>
+      </div>
+    </header>
+
+    <div id="progress"></div>
+
+    <section class="card">
+      <h1 class="card__title">Verify your identity</h1>
+      <p class="card__lead">A phone number is sensitive, so we record the NID of
+        the person it's registered to. Your details are used only for KYC.</p>
+
+      <form id="nidForm" novalidate>
+        <div class="field">
+          <label for="nidName">Full name (as on NID)</label>
+          <input class="input" id="nidName" type="text" placeholder="e.g. Rakib Hasan" />
+          <div class="error" id="err-nidname"></div>
+        </div>
+
+        <div class="field">
+          <label for="nid">NID number</label>
+          <input class="input" id="nid" type="text" inputmode="numeric"
+                 placeholder="10, 13 or 17 digits" />
+          <div class="hint">Old (10/13-digit) or smart card (17-digit) both work.</div>
+          <div class="error" id="err-nid"></div>
+        </div>
+
+        <div class="row-actions">
+          <button class="btn btn--ghost" type="button" id="backBtn">← Back</button>
+          <button class="btn" type="submit">Continue →</button>
+        </div>
+      </form>
+    </section>
+  </main>
+
+  <script src="assets/data.js"></script>
+  <script src="assets/app.js"></script>
+  <script>
+    if (guardStep(2)) {
+      renderProgress(2);
+      const order = getOrder();
+      if (order.nidName) nidName.value = order.nidName;
+      else if (order.name) nidName.value = order.name; // sensible default
+      if (order.nid) nid.value = order.nid;
+
+      backBtn.addEventListener("click", () => (window.location.href = "verify.html"));
+
+      nidForm.addEventListener("submit", (e) => {
+        e.preventDefault();
+        let ok = true;
+        const nameVal = nidName.value.trim();
+        const nidVal = nid.value.replace(/\s/g, "");
+
+        setError(document.getElementById("err-nidname"),
+          nameVal ? "" : "Please enter the name as printed on the NID.");
+        if (!nameVal) ok = false;
+
+        if (!isValidNid(nidVal)) {
+          setError(document.getElementById("err-nid"),
+            "Enter a valid NID (10, 13 or 17 digits).");
+          ok = false;
+        } else setError(document.getElementById("err-nid"), "");
+
+        if (!ok) return;
+        saveOrder({ nidName: nameVal, nid: nidVal });
+        window.location.href = "numbers.html";
+      });
+    }
+  </script>
+</body>
+</html>

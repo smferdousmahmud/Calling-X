@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Calling-X — Payment</title>
+  <link rel="stylesheet" href="assets/style.css" />
+</head>
+<body>
+  <main class="shell">
+    <header class="brand">
+      <div class="brand__mark">SX</div>
+      <div>
+        <div class="brand__name">SeloraX</div>
+        <div class="brand__sub">Review & pay</div>
+      </div>
+    </header>
+
+    <div id="progress"></div>
+
+    <section class="card">
+      <h1 class="card__title">Review your order</h1>
+      <p class="card__lead">Confirm the details, then choose how to pay.</p>
+
+      <div class="summary" id="summary"></div>
+
+      <label style="display:block;font-size:13px;font-weight:600;margin-bottom:8px">
+        Payment method
+      </label>
+      <div class="pay-methods" id="payMethods">
+        <div class="pay" data-method="bKash">bKash</div>
+        <div class="pay" data-method="Nagad">Nagad</div>
+        <div class="pay" data-method="Card">Card</div>
+      </div>
+
+      <button class="btn" type="button" id="payBtn" disabled>Pay now</button>
+
+      <div class="notice" id="notice">
+        <b>Payment pending</b>
+        Your order is reserved. We'll confirm once payment is received — a demo
+        stops here, no money is charged.
+      </div>
+
+      <div class="row-actions">
+        <button class="btn btn--ghost" type="button" id="backBtn">← Back</button>
+        <button class="btn btn--ghost" type="button" id="resetBtn">Start over</button>
+      </div>
+    </section>
+  </main>
+
+  <script src="assets/data.js"></script>
+  <script src="assets/app.js"></script>
+  <script>
+    if (guardStep(5)) {
+      renderProgress(5);
+      const order = getOrder();
+      const plan = findPlan(order.planId);
+
+      document.getElementById("summary").innerHTML = `
+        <div class="summary__row"><span>Name</span><b>${order.name}</b></div>
+        <div class="summary__row"><span>Organisation</span><b>${order.organisation}</b></div>
+        <div class="summary__row"><span>Phone (login)</span><b>${order.phone}</b></div>
+        <div class="summary__row"><span>NID</span><b>${order.nid}</b></div>
+        <div class="summary__row"><span>Chosen number</span><b>${order.number}</b></div>
+        <div class="summary__row"><span>Plan</span><b>${plan.name}</b></div>
+        <div class="summary__row summary__row--total"><span>Total (first month)</span><b>${taka(plan.price)}</b></div>`;
+
+      let method = null;
+      const methodEls = Array.from(document.querySelectorAll(".pay"));
+      methodEls.forEach((el) => {
+        el.addEventListener("click", () => {
+          methodEls.forEach((m) => m.classList.remove("pay--selected"));
+          el.classList.add("pay--selected");
+          method = el.dataset.method;
+          payBtn.disabled = false;
+        });
+      });
+
+      backBtn.addEventListener("click", () => (window.location.href = "plans.html"));
+      resetBtn.addEventListener("click", () => {
+        clearOrder();
+        window.location.href = "index.html";
+      });
+
+      // Mock gateway — intentionally does NOT complete the payment.
+      payBtn.addEventListener("click", () => {
+        if (!method) return;
+        saveOrder({ paymentMethod: method, paymentStatus: "pending" });
+        document.getElementById("notice").className = "notice notice--pending";
+        payBtn.disabled = true;
+        payBtn.textContent = "Awaiting payment…";
+        document.getElementById("notice").scrollIntoView({ behavior: "smooth" });
+      });
+    }
+  </script>
+</body>
+</html>

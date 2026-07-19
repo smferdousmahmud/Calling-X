@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Calling-X — Choose a number</title>
+  <link rel="stylesheet" href="assets/style.css" />
+</head>
+<body>
+  <main class="shell shell--wide">
+    <header class="brand">
+      <div class="brand__mark">SX</div>
+      <div>
+        <div class="brand__name">SeloraX</div>
+        <div class="brand__sub">Pick your number</div>
+      </div>
+    </header>
+
+    <div id="progress"></div>
+
+    <section class="card">
+      <h1 class="card__title">Choose a number</h1>
+      <p class="card__lead">Tap an available number to reserve it. Struck-through
+        numbers are already sold.</p>
+
+      <div class="toolbar">
+        <input class="input" id="search" type="search"
+               placeholder="Search digits, e.g. 1755 or 4040" inputmode="numeric" />
+      </div>
+
+      <div class="grid" id="grid"></div>
+
+      <div class="row-actions">
+        <button class="btn btn--ghost" type="button" id="backBtn">← Back</button>
+        <button class="btn" type="button" id="continueBtn" disabled>Continue →</button>
+      </div>
+    </section>
+  </main>
+
+  <script src="assets/data.js"></script>
+  <script src="assets/app.js"></script>
+  <script>
+    if (guardStep(3)) {
+      renderProgress(3);
+      const order = getOrder();
+
+      // Support a pre-selected number via ?number=... (link-to-buy hook).
+      const params = new URLSearchParams(location.search);
+      const preset = params.get("number");
+      let selected = order.number || null;
+      if (preset && NUMBERS.some((n) => n.number === preset && !n.sold)) {
+        selected = preset;
+      }
+
+      const grid = document.getElementById("grid");
+
+      function render(filter) {
+        const f = (filter || "").replace(/\D/g, "");
+        grid.innerHTML = "";
+        const rows = NUMBERS.filter((n) => !f || n.number.includes(f));
+        if (!rows.length) {
+          grid.innerHTML = '<p class="hint" style="grid-column:1/-1">No numbers match that search.</p>';
+        }
+        rows.forEach((n) => {
+          const el = document.createElement("div");
+          el.className = "num" + (n.sold ? " num--sold" : "") +
+            (!n.sold && n.number === selected ? " num--selected" : "");
+          el.innerHTML = n.number + (n.sold ? "<small>Sold</small>" : "<small>Available</small>");
+          if (!n.sold) {
+            el.addEventListener("click", () => {
+              selected = n.number;
+              render(search.value);
+              continueBtn.disabled = false;
+            });
+          }
+          grid.appendChild(el);
+        });
+      }
+
+      render("");
+      continueBtn.disabled = !selected;
+
+      search.addEventListener("input", () => render(search.value));
+      backBtn.addEventListener("click", () => (window.location.href = "identity.html"));
+      continueBtn.addEventListener("click", () => {
+        if (!selected) return;
+        saveOrder({ number: selected });
+        window.location.href = "plans.html";
+      });
+    }
+  </script>
+</body>
+</html>

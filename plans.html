@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Calling-X — Choose a plan</title>
+  <link rel="stylesheet" href="assets/style.css" />
+</head>
+<body>
+  <main class="shell shell--wide">
+    <header class="brand">
+      <div class="brand__mark">SX</div>
+      <div>
+        <div class="brand__name">SeloraX</div>
+        <div class="brand__sub">Choose a calling plan</div>
+      </div>
+    </header>
+
+    <div id="progress"></div>
+
+    <section class="card">
+      <h1 class="card__title">Pick a plan</h1>
+      <p class="card__lead">For number <b id="numEcho"></b>. You can change this later.</p>
+
+      <div class="plans" id="plans"></div>
+
+      <div class="row-actions">
+        <button class="btn btn--ghost" type="button" id="backBtn">← Back</button>
+        <button class="btn" type="button" id="continueBtn" disabled>Continue →</button>
+      </div>
+    </section>
+  </main>
+
+  <script src="assets/data.js"></script>
+  <script src="assets/app.js"></script>
+  <script>
+    if (guardStep(4)) {
+      renderProgress(4);
+      const order = getOrder();
+      numEcho.textContent = order.number;
+
+      let selected = order.planId || null;
+      const host = document.getElementById("plans");
+
+      function render() {
+        host.innerHTML = "";
+        PLANS.forEach((p) => {
+          const el = document.createElement("div");
+          el.className = "plan" + (p.id === selected ? " plan--selected" : "");
+          const features = p.features.map((f) =>
+            `<li><span class="${f.included ? "tick" : "cross"}">${f.included ? "✓" : "✗"}</span>${f.label}</li>`
+          ).join("");
+          el.innerHTML = `
+            <div class="plan__head">
+              <span class="plan__name">${p.name}</span>
+              <span class="plan__price">${taka(p.price)}<span>/mo</span></span>
+            </div>
+            <div class="plan__tag">${p.tagline}</div>
+            <ul class="plan__features">${features}</ul>`;
+          el.addEventListener("click", () => {
+            selected = p.id;
+            render();
+            continueBtn.disabled = false;
+          });
+          host.appendChild(el);
+        });
+      }
+
+      render();
+      continueBtn.disabled = !selected;
+
+      backBtn.addEventListener("click", () => (window.location.href = "numbers.html"));
+      continueBtn.addEventListener("click", () => {
+        if (!selected) return;
+        saveOrder({ planId: selected });
+        window.location.href = "checkout.html";
+      });
+    }
+  </script>
+</body>
+</html>

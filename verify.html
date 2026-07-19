@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Calling-X — Verify phone</title>
+  <link rel="stylesheet" href="assets/style.css" />
+</head>
+<body>
+  <main class="shell">
+    <header class="brand">
+      <div class="brand__mark">SX</div>
+      <div>
+        <div class="brand__name">SeloraX</div>
+        <div class="brand__sub">Verify your phone</div>
+      </div>
+    </header>
+
+    <div id="progress"></div>
+
+    <section class="card">
+      <h1 class="card__title">Enter the OTP</h1>
+      <p class="card__lead">We sent a 6-digit code to
+        <b id="phoneEcho"></b>.</p>
+
+      <div class="demo-note">
+        <b>Demo mode:</b> no real SMS is sent — your code is
+        <b>123456</b>.
+      </div>
+
+      <form id="otpForm" novalidate>
+        <div class="otp" id="otpBoxes">
+          <input maxlength="1" inputmode="numeric" aria-label="digit 1" />
+          <input maxlength="1" inputmode="numeric" aria-label="digit 2" />
+          <input maxlength="1" inputmode="numeric" aria-label="digit 3" />
+          <input maxlength="1" inputmode="numeric" aria-label="digit 4" />
+          <input maxlength="1" inputmode="numeric" aria-label="digit 5" />
+          <input maxlength="1" inputmode="numeric" aria-label="digit 6" />
+        </div>
+        <div class="error" id="err-otp"></div>
+
+        <div class="row-actions">
+          <button class="btn btn--ghost" type="button" id="backBtn">← Back</button>
+          <button class="btn" type="submit">Verify →</button>
+        </div>
+        <p style="text-align:center;margin:16px 0 0">
+          <button class="linklike" type="button" id="resendBtn">Resend code</button>
+        </p>
+      </form>
+    </section>
+  </main>
+
+  <script src="assets/data.js"></script>
+  <script src="assets/app.js"></script>
+  <script>
+    if (guardStep(1)) {
+      renderProgress(1);
+      const order = getOrder();
+      phoneEcho.textContent = order.phone || "your phone";
+
+      const boxes = Array.from(otpBoxes.querySelectorAll("input"));
+      boxes[0].focus();
+
+      // Auto-advance / backspace between OTP boxes.
+      boxes.forEach((box, i) => {
+        box.addEventListener("input", () => {
+          box.value = box.value.replace(/\D/g, "");
+          if (box.value && i < boxes.length - 1) boxes[i + 1].focus();
+        });
+        box.addEventListener("keydown", (e) => {
+          if (e.key === "Backspace" && !box.value && i > 0) boxes[i - 1].focus();
+        });
+      });
+
+      // Paste the whole code at once.
+      boxes[0].addEventListener("paste", (e) => {
+        const digits = (e.clipboardData.getData("text") || "").replace(/\D/g, "").slice(0, 6);
+        if (!digits) return;
+        e.preventDefault();
+        digits.split("").forEach((d, i) => (boxes[i].value = d));
+        boxes[Math.min(digits.length, 5)].focus();
+      });
+
+      backBtn.addEventListener("click", () => (window.location.href = "index.html"));
+      resendBtn.addEventListener("click", () => {
+        setError(document.getElementById("err-otp"), "");
+        alert("Demo mode: code re-sent. It's still 123456.");
+      });
+
+      otpForm.addEventListener("submit", (e) => {
+        e.preventDefault();
+        const code = boxes.map((b) => b.value).join("");
+        if (code === DEMO_OTP) {
+          setError(document.getElementById("err-otp"), "");
+          saveOrder({ otpVerified: true });
+          window.location.href = "identity.html";
+        } else {
+          setError(document.getElementById("err-otp"),
+            "That code isn't right. In demo mode the code is 123456.");
+        }
+      });
+    }
+  </script>
+</body>
+</html>

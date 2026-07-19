@@ -1,11 +1,97 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Document</title>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Calling-X — Sign in</title>
+  <link rel="stylesheet" href="assets/style.css" />
 </head>
 <body>
-    
+  <main class="shell">
+    <header class="brand">
+      <div class="brand__mark">SX</div>
+      <div>
+        <div class="brand__name">SeloraX</div>
+        <div class="brand__sub">Get your business number</div>
+      </div>
+    </header>
+
+    <div id="progress"></div>
+
+    <section class="card">
+      <h1 class="card__title">Sign in to continue</h1>
+      <p class="card__lead">Tell us who you are. We verify every buyer before
+        handing over a number.</p>
+
+      <form id="loginForm" novalidate>
+        <div class="field">
+          <label for="name">Full name</label>
+          <input class="input" id="name" name="name" type="text"
+                 placeholder="e.g. Rakib Hasan" autocomplete="name" />
+          <div class="error" id="err-name"></div>
+        </div>
+
+        <div class="field">
+          <label for="phone">Phone number</label>
+          <input class="input" id="phone" name="phone" type="tel"
+                 placeholder="01XXXXXXXXX" inputmode="numeric" autocomplete="tel" />
+          <div class="hint">Bangladeshi mobile, 11 digits (we'll send an OTP here).</div>
+          <div class="error" id="err-phone"></div>
+        </div>
+
+        <div class="field">
+          <label for="organisation">Organisation name</label>
+          <input class="input" id="organisation" name="organisation" type="text"
+                 placeholder="e.g. Loveland BD" autocomplete="organization" />
+          <div class="error" id="err-org"></div>
+        </div>
+
+        <button class="btn" type="submit">Continue →</button>
+      </form>
+    </section>
+  </main>
+
+  <script src="assets/data.js"></script>
+  <script src="assets/app.js"></script>
+  <script>
+    renderProgress(0);
+
+    // Pre-fill if the user came back to this step.
+    const existing = getOrder();
+    if (existing.name) name.value = existing.name;
+    if (existing.phone) phone.value = existing.phone;
+    if (existing.organisation) organisation.value = existing.organisation;
+
+    loginForm.addEventListener("submit", function (e) {
+      e.preventDefault();
+      const nameVal = name.value.trim();
+      const phoneVal = phone.value.trim();
+      const orgVal = organisation.value.trim();
+      let ok = true;
+
+      setError(document.getElementById("err-name"),
+        nameVal ? "" : "Please enter your full name.");
+      if (!nameVal) ok = false;
+
+      if (!isValidBdPhone(phoneVal)) {
+        setError(document.getElementById("err-phone"),
+          "Enter a valid 11-digit number starting with 01.");
+        ok = false;
+      } else setError(document.getElementById("err-phone"), "");
+
+      setError(document.getElementById("err-org"),
+        orgVal ? "" : "Please enter your organisation name.");
+      if (!orgVal) ok = false;
+
+      if (!ok) return;
+
+      // New login for a different phone resets a prior OTP verification.
+      if (existing.phone && existing.phone !== phoneVal) {
+        saveOrder({ otpVerified: false });
+      }
+      saveOrder({ name: nameVal, phone: phoneVal, organisation: orgVal });
+      window.location.href = "verify.html";
+    });
+  </script>
 </body>
 </html>
